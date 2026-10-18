@@ -23,7 +23,6 @@ public class Account{
     private long number;
 
 
-
     @Embeddable
     public enum TypeAccount{
         SAVINGS, MARKET, BROKERAGE;
@@ -31,10 +30,9 @@ public class Account{
         TypeAccount(){}
     }
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "type")
-    @Enumerated(value = EnumType.STRING)
-    private TypeAccount typeAccount;
+    @Enumerated(EnumType.STRING)
+    private TypeAccount typeAccount; // Sin @GeneratedValue ni @Id
 
     @Getter
     @ManyToOne
@@ -67,6 +65,5 @@ public class Account{
     public TypeAccount getType(Account account) {
         return account.typeAccount;
     }
-
 
 }

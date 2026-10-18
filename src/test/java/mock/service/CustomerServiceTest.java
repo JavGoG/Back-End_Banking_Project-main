@@ -3,7 +3,7 @@ package mock.service;
 import com.javier.cc.bank.models.Customer;
 import com.javier.cc.bank.repositories.CustomerRepository;
 import com.javier.cc.bank.service.CustomerService;
-import mock.data.DataMockLoader;
+import mock.dataLoader.DataMockLoader;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;

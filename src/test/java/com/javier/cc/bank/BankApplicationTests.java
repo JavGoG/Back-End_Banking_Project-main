@@ -62,7 +62,7 @@ class BankApplicationTests {
 	@Test
 	public void findAllAccountsByNumber(){
 		List<Account> found = accountRepository.findAllByNumber(123456L);
-		assertEquals(123456, found.get(0).getNumber());
+		assertEquals(123456L, found.get(0).getNumber());
 	}
 
 	@Test
@@ -71,7 +71,7 @@ class BankApplicationTests {
 		// There is ambiguity calling assertEquals method with Long params:
 		// Because there is another overloaded method with Object params
 		// That is why I need to convert Id (Long) to String.
-		assertEquals("1", found.get(0).getId().toString());
+        assertEquals(1L, (long) found.get(0).getId());
 	}
 
 

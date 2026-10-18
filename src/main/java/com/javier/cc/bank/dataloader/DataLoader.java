@@ -9,43 +9,38 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
-
 @Component
 public class DataLoader implements ApplicationRunner {
 
-    private AccountRepository accountRepository;
-    private CustomerRepository customerRepository;
+    private final AccountRepository accountRepository;
+    private final CustomerRepository customerRepository;
+
     @Autowired
-    public DataLoader(AccountRepository accountRepository, CustomerRepository customerRepository){
+    public DataLoader(AccountRepository accountRepository, CustomerRepository customerRepository) {
         this.accountRepository = accountRepository;
         this.customerRepository = customerRepository;
     }
 
-    public DataLoader(){}
     @Override
     public void run(ApplicationArguments args) throws Exception {
+        // ... tus inserciones de clientes y cuentas ...
 
+        char[] password1 = {'p', 'a', 's', 's', 'w', 'o', 'r', 'd'};
+        char[] password2 = {'m', 'y', 'p', 'a', 's', 's', 'w', 'o', 'r', 'd'};
+        char[] password3 = {'1', '2', '3', 'p', 'a', 's', 's', 'w', 'o', 'r', 'd'};
+        char[] password4 = {'p', 'a', 's', 's', 'w', 'o', 'r', 'd', '1', '2', '3'};
+        char[] password5 = {'p', 'a', 's', 's', 'w', 'o', 'r', 'd', 'a', 'b', 'c'};
 
-        char [] password1 = {'p', 'a', 's', 's', 'w', 'o', 'r', 'd'};
-        char [] password2 = {'m', 'y', 'p', 'a', 's', 's', 'w', 'o', 'r', 'd'};
-        char [] password3 = {'1', '2', '3', 'p', 'a', 's', 's', 'w', 'o', 'r', 'd'};
-        char [] password4 = {'p', 'a', 's', 's', 'w', 'o', 'r', 'd', '1', '2', '3'};
-        char [] password5 = {'p', 'a', 's', 's', 'w', 'o', 'r', 'd','a', 'b', 'c'};
-
-        Customer customer1 = new Customer(0001L, "Michael Knight", " 4 Liberton Park", password1, "michaelknight@gmail.com", "Michael");
+        Customer customer1 = new Customer(1L, "Michael Knight", " 4 Liberton Park", password1, "michaelknight@gmail.com", "Michael");
         customerRepository.save(customer1);
-        Customer customer2 = new Customer(0002L, "Willie Sanders", " 25 Rose Crescent", password2, "williesanders@gmail.com", "Willie");
+        Customer customer2 = new Customer(2L, "Willie Sanders", " 25 Rose Crescent", password2, "williesanders@gmail.com", "Willie");
         customerRepository.save(customer2);
-        Customer customer3 = new Customer(0003L, "John Smith", " 1 Boulevard", password3, "johnsmith@gmail.com", "John");
+        Customer customer3 = new Customer(3L, "John Smith", " 1 Boulevard", password3, "johnsmith@gmail.com", "John");
         customerRepository.save(customer3);
-        Customer customer4 = new Customer(0004L, "Richard Mouse", " 7 Lasswade", password4, "richarmouse@gmail.com", "Richard");
+        Customer customer4 = new Customer(4L, "Richard Mouse", " 7 Lasswade", password4, "richarmouse@gmail.com", "Richard");
         customerRepository.save(customer4);
-        Customer customer5 = new Customer(0005L, "David Horse", " 3 Newington Road", password5, "davidhorse@gmail.com", "David");
+        Customer customer5 = new Customer(5L, "David Horse", " 3 Newington Road", password5, "davidhorse@gmail.com", "David");
         customerRepository.save(customer5);
-
-        List<Customer> customers = List.of(customer1,customer2,customer3,customer4,customer5);
-
 
         Account accountS1 = new Account(1234, Account.TypeAccount.SAVINGS, customer1);
         accountRepository.save(accountS1);
@@ -69,7 +64,6 @@ public class DataLoader implements ApplicationRunner {
         Account accountM5 = new Account(2238, Account.TypeAccount.MARKET, customer5);
         accountRepository.save(accountM5);
 
-
         Account accountB1 = new Account(3234, Account.TypeAccount.BROKERAGE, customer1);
         accountRepository.save(accountB1);
         Account accountB2 = new Account(3235, Account.TypeAccount.BROKERAGE, customer2);
@@ -81,7 +75,7 @@ public class DataLoader implements ApplicationRunner {
         Account accountB5 = new Account(3238, Account.TypeAccount.BROKERAGE, customer5);
         accountRepository.save(accountB5);
 
-
+        System.out.println("¡Datos cargados correctamente en la base de datos!");
 
     }
 }

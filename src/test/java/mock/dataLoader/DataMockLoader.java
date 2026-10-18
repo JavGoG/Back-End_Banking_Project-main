@@ -1,4 +1,4 @@
-package mock.data;
+package mock.dataLoader;
 
 import com.javier.cc.bank.models.Account;
 import com.javier.cc.bank.models.Customer;
