@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Banca - Back-End Banking Project</title>
+    <!-- Tailwind CSS para un diseño moderno -->
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 font-sans leading-normal tracking-normal">
+
+    <!-- Header -->
+    <header class="bg-blue-900 text-white shadow-md">
+        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold">🏦 Panel de Banca Digital</h1>
+            <span class="text-sm bg-blue-800 px-3 py-1 rounded-full">Spring Boot 3.4.5 & PostgreSQL</span>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-6 py-8">
+        
+        <!-- Sección de Estadísticas / Resumen -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-blue-600">
+                <h2 class="text-gray-500 text-sm font-semibold uppercase">Total de Cuentas</h2>
+                <p id="total-accounts" class="text-3xl font-bold text-gray-800">0</p>
+            </div>
+            <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-green-600">
+                <h2 class="text-gray-500 text-sm font-semibold uppercase">Estado del Servidor</h2>
+                <p id="server-status" class="text-lg font-semibold text-green-600">Conectando...</p>
+            </div>
+        </div>
+
+        <!-- Tabla de Cuentas -->
+        <div class="bg-white rounded-lg shadow-md overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                <h3 class="text-lg font-bold text-gray-800">Listado de Cuentas Bancarias</h3>
+                <button onclick="loadAccounts()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded text-sm transition">
+                    🔄 Actualizar Datos
+                </button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        ID de Cuenta
+                        Número
+                        Titular (Cliente)
+                        Email
+                        Dirección
+                    </thead>
+                    <tbody id="accounts-table-body" class="bg-white divide-y divide-gray-200">
+                        <!-- Los datos se cargarán dinámicamente aquí -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Script para consumir la API -->
+    <script>
+        const API_URL = 'http://localhost:8081/accounts';
+
+        async function loadAccounts() {
+            const statusEl = document.getElementById('server-status');
+            const tbody = document.getElementById('accounts-table-body');
+            const totalAccountsEl = document.getElementById('total-accounts');
+
+            tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-4 text-center text-gray-500">Cargando datos...</td></tr>`;
+
+            try {
+                const response = await fetch(API_URL);
+                if (!response.ok) throw new Error('Error al conectar con el servidor');
+                
+                const accounts = await response.json();
+                statusEl.textContent = 'Conectado (Online)';
+                statusEl.className = 'text-lg font-semibold text-green-600';
+                totalAccountsEl.textContent = accounts.length;
+
+                if (accounts.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-4 text-center text-gray-500">No hay cuentas registradas.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = '';
+                accounts.forEach(acc => {
+                    const row = `
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">#${acc.id}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-semibold">${acc.number}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${acc.customer ? acc.customer.name : 'Sin cliente'}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${acc.customer ? acc.customer.email : '-'}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${acc.customer ? acc.customer.address : '-'}</td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+
+            } catch (error) {
+                console.error(error);
+                statusEl.textContent = 'Sin conexión (Apagado o CORS)';
+                statusEl.className = 'text-lg font-semibold text-red-600';
+                tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-4 text-center text-red-500">Error: No se pudo conectar con el backend en ${API_URL}</td></tr>`;
+            }
+        }
+
+        // Cargar las cuentas al abrir la página
+        loadAccounts();
+    </script>
+</body>
+</html>

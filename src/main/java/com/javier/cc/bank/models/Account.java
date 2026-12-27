@@ -3,67 +3,61 @@ package com.javier.cc.bank.models;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.ToString;
-import org.springframework.beans.factory.annotation.Autowired;
 
-
-@Table(name = "accounts")
-@Entity
+@Getter
 @ToString
-public class Account{
+@NoArgsConstructor
+@Entity
+@Table(name = "accounts")
+public class Account {
 
-    @Getter
+    public enum TypeAccount {
+        SAVINGS, MARKET, BROKERAGE
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;
 
-    @Getter
-    @Column(name = "number")
+    @Column(name = "number", nullable = false, unique = true)
     private long number;
 
-
-    @Embeddable
-    public enum TypeAccount{
-        SAVINGS, MARKET, BROKERAGE;
-        @Autowired
-        TypeAccount(){}
-    }
-
-    @Column(name = "type")
+    @Column(name = "type", nullable = false, length = 30)
     @Enumerated(EnumType.STRING)
-    private TypeAccount typeAccount; // Sin @GeneratedValue ni @Id
+    private TypeAccount typeAccount;
 
-    @Getter
     @ManyToOne
     @JsonIgnoreProperties({"accounts"})
-    @JoinColumn(name = "customer_id", nullable = false )
+    @JoinColumn(name = "customer_id", nullable = false)
     private Customer customer;
 
     public Account(long number, TypeAccount type, Customer customer) {
         this.number = number;
-        TypeAccount typeAccount = type;
-
+        this.typeAccount = type; // Antes asignaba a una variable local
         this.customer = customer;
     }
 
-    public Account(){}
-
-    public Account(TypeAccount type){
+    public Account(TypeAccount type) {
         this.typeAccount = type;
     }
 
     public void setCustomer(Customer customer) {
         this.customer = customer;
     }
+
     public void setNumber(long number) {
         this.number = number;
     }
+
     public void setType(TypeAccount type) {
-        TypeAccount typeAccount = type;
-    }
-    public TypeAccount getType(Account account) {
-        return account.typeAccount;
+        this.typeAccount = type; // Antes asignaba a una variable local
     }
 
+    // Getter estándar (además @Getter ya genera getTypeAccount())
+    public TypeAccount getType() {
+        return this.typeAccount;
+    }
 }

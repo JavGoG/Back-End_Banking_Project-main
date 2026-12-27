@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bank REST API Dashboard</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        navy: {
+                            800: '#0f172a',
+                            900: '#020617',
+                        },
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0284c7',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome & Lucide Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(8px);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 flex flex-col min-h-screen">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="p-2 bg-sky-600 rounded-lg shadow-inner">
+                    <i class="fa-solid fa-building-columns text-xl text-white"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight tracking-wide">CC Bank Portal</h1>
+                    <p class="text-xs text-slate-400">Spring Boot <code class="text-sky-400 font-mono">AccountController</code> UI</p>
+                </div>
+            </div>
+
+            <!-- API Configuration Bar -->
+            <div class="flex items-center space-x-3">
+                <div class="hidden md:flex items-center bg-slate-800 rounded-lg p-1 border border-slate-700 text-xs">
+                    <button id="btnModeMock" onclick="setMode('mock')" class="px-3 py-1.5 rounded-md font-medium transition-colors bg-sky-600 text-white">
+                        <i class="fa-solid fa-vial mr-1"></i> Demo Mock
+                    </button>
+                    <button id="btnModeLive" onclick="setMode('live')" class="px-3 py-1.5 rounded-md font-medium transition-colors text-slate-300 hover:text-white">
+                        <i class="fa-solid fa-plug mr-1"></i> Live Backend
+                    </button>
+                </div>
+
+                <div id="liveUrlContainer" class="hidden flex items-center bg-slate-800 rounded-lg border border-slate-700 px-2 py-1">
+                    <span class="text-xs text-slate-400 mr-2"><i class="fa-solid fa-link text-emerald-400"></i> API Base:</span>
+                    <input type="text" id="apiBaseUrl" value="http://localhost:8080" class="bg-transparent text-xs text-white focus:outline-none w-44 font-mono">
+                </div>
+
+                <button onclick="fetchAccounts()" class="bg-sky-600 hover:bg-sky-500 text-white text-xs px-3 py-2 rounded-lg font-medium shadow flex items-center space-x-1.5 transition">
+                    <i class="fa-solid fa-rotate-right" id="refreshSpinner"></i>
+                    <span class="hidden sm:inline">Refresh Data</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <div class="bg-white border-b border-slate-200 shadow-sm sticky top-16 z-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-8">
+            <button id="tabOverviewBtn" onclick="switchTab('overview')" class="py-3 px-1 border-b-2 border-sky-600 font-semibold text-sky-600 text-sm flex items-center space-x-2">
+                <i class="fa-solid fa-chart-pie"></i>
+                <span>Accounts Management</span>
+            </button>
+            <button id="tabTesterBtn" onclick="switchTab('tester')" class="py-3 px-1 border-b-2 border-transparent text-slate-500 hover:text-slate-700 font-medium text-sm flex items-center space-x-2">
+                <i class="fa-solid fa-code"></i>
+                <span>API Endpoint Console</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- TAB 1: ACCOUNTS OVERVIEW & CRUD -->
+        <div id="tabOverview" class="space-y-6">
+
+            <!-- Stat Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Accounts</p>
+                        <h3 class="text-2xl font-bold text-slate-900 mt-1" id="statTotalAccounts">0</h3>
+                        <p class="text-xs text-emerald-600 mt-1"><i class="fa-solid fa-circle-check"></i> Synchronized</p>
+                    </div>
+                    <div class="w-12 h-12 bg-sky-50 text-sky-600 rounded-xl flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-wallet"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Checking Accounts</p>
+                        <h3 class="text-2xl font-bold text-slate-900 mt-1" id="statCheckingAccounts">0</h3>
+                        <p class="text-xs text-slate-500 mt-1">Primary Liquidity</p>
+                    </div>
+                    <div class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-money-check-dollar"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Savings Accounts</p>
+                        <h3 class="text-2xl font-bold text-slate-900 mt-1" id="statSavingsAccounts">0</h3>
+                        <p class="text-xs text-slate-500 mt-1">Interest Bearing</p>
+                    </div>
+                    <div class="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-piggy-bank"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">API Mode</p>
+                        <h3 class="text-lg font-bold text-slate-900 mt-1" id="statModeDisplay">Mock Mode</h3>
+                        <p class="text-xs text-slate-500 mt-1" id="statModeSub">Spring Boot Simulator</p>
+                    </div>
+                    <div class="w-12 h-12 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-server"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Toolbar & Table Section -->
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <!-- Table Controls -->
+                <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/50">
+                    <div class="flex flex-wrap items-center gap-3 flex-1">
+                        <!-- Search Account Number Endpoint /account/number -->
+                        <div class="relative flex-1 min-w-[200px] max-w-xs">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                            <input type="number" id="searchNumber" oninput="handleSearchNumberChange()" placeholder="Search by number..." class="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500">
+                        </div>
+
+                        <!-- Filter Type Endpoint /accounts/type/{typeAccount} -->
+                        <select id="filterType" onchange="handleTypeFilter()" class="py-2 px-3 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-sky-500 text-slate-700">
+                            <option value="">All Account Types</option>
+                            <option value="CHECKING">CHECKING</option>
+                            <option value="SAVINGS">SAVINGS</option>
+                            <option value="BUSINESS">BUSINESS</option>
+                            <option value="INVESTMENT">INVESTMENT</option>
+                        </select>
+
+                        <button onclick="resetFilters()" class="text-xs text-slate-500 hover:text-slate-800 font-medium px-2 py-1">
+                            Clear Filters
+                        </button>
+                    </div>
+
+                    <div class="flex items-center space-x-2">
+                        <button onclick="openCreateModal()" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold px-4 py-2 rounded-lg shadow-sm flex items-center space-x-2 transition">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>Create New Account</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Accounts Table -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100/70 border-b border-slate-200 text-[11px] font-semibold uppercase text-slate-500 tracking-wider">
+                                <th class="py-3 px-4">Account ID</th>
+                                <th class="py-3 px-4">Account Number</th>
+                                <th class="py-3 px-4">Account Type</th>
+                                <th class="py-3 px-4">Customer Relation</th>
+                                <th class="py-3 px-4 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="accountsTableBody" class="divide-y divide-slate-200 text-xs text-slate-700">
+                            <!-- JS Populated Rows -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Empty state -->
+                <div id="emptyState" class="hidden p-8 text-center">
+                    <i class="fa-solid fa-folder-open text-4xl text-slate-300 mb-2"></i>
+                    <p class="text-sm font-medium text-slate-600">No accounts found</p>
+                    <p class="text-xs text-slate-400 mt-1">Try resetting filters or create a new account.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: INTERACTIVE API TESTER -->
+        <div id="tabTester" class="hidden space-y-6">
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+                <h2 class="text-base font-bold text-slate-900 mb-1">Spring Boot AccountController Endpoint Console</h2>
+                <p class="text-xs text-slate-500 mb-6">Directly invoke and debug REST endpoints exposed by your Java backend controller.</p>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Endpoint Selector & Params -->
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Select Controller Endpoint</label>
+                            <select id="testerEndpoint" onchange="updateTesterInputs()" class="w-full py-2 px-3 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-sky-500">
+                                <option value="GET /accounts">GET /accounts (List All)</option>
+                                <option value="GET /account/{id}">GET /account/{id} (Find by ID)</option>
+                                <option value="POST /account">POST /account (Create Account)</option>
+                                <option value="PUT /account/{id}">PUT /account/{id} (Update Account)</option>
+                                <option value="DELETE /account/{id}">DELETE /account/{id} (Delete Account)</option>
+                                <option value="GET /account/{id}/customer">GET /account/{id}/customer (Find Customers with Filters)</option>
+                                <option value="GET /accounts/type/{typeAccount}">GET /accounts/type/{typeAccount} (Filter by Enum)</option>
+                                <option value="GET /account/number">GET /account/number (Search by Number)</option>
+                            </select>
+                        </div>
+
+                        <!-- Dynamic Inputs Box -->
+                        <div id="testerInputs" class="space-y-3 p-4 bg-slate-50 rounded-lg border border-slate-200 text-xs">
+                            <!-- Inputs rendered dynamically by JS -->
+                        </div>
+
+                        <button onclick="executeTesterCall()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-medium py-2.5 rounded-lg text-xs flex items-center justify-center space-x-2 shadow transition">
+                            <i class="fa-solid fa-paper-plane text-sky-400"></i>
+                            <span>Execute Request</span>
+                        </button>
+                    </div>
+
+                    <!-- Output JSON Panel -->
+                    <div class="lg:col-span-2 flex flex-col">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-semibold text-slate-700">HTTP Response Output</span>
+                            <span id="responseStatusBadge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-200 text-slate-600">No call sent</span>
+                        </div>
+                        <div class="flex-1 bg-slate-900 rounded-xl p-4 font-mono text-xs text-sky-300 overflow-x-auto min-h-[300px] max-h-[500px] border border-slate-800 shadow-inner">
+                            <pre id="testerResponseJson" class="whitespace-pre-wrap">// HTTP Response JSON will be displayed here...</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Create / Edit Account Modal -->
+    <div id="accountModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden transform transition-all">
+            <div class="px-6 py-4 bg-slate-900 text-white flex justify-between items-center">
+                <h3 id="modalTitle" class="font-bold text-sm tracking-wide">Create Account</h3>
+                <button onclick="closeAccountModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="accountForm" onsubmit="handleAccountFormSubmit(event)" class="p-6 space-y-4">
+                <input type="hidden" id="modalAccountId">
+                
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Account Number (Long)</label>
+                    <input type="number" id="modalAccountNumber" required placeholder="e.g. 100200300" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-1 focus:ring-sky-500 focus:border-sky-500">
+                    <p class="text-[10px] text-slate-400 mt-1">Matches Java field: <code class="font-mono">Long number</code></p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Account Type (Enum)</label>
+                    <select id="modalAccountType" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-1 focus:ring-sky-500 focus:border-sky-500">
+                        <option value="CHECKING">CHECKING</option>
+                        <option value="SAVINGS">SAVINGS</option>
+                        <option value="BUSINESS">BUSINESS</option>
+                        <option value="INVESTMENT">INVESTMENT</option>
+                    </select>
+                    <p class="text-[10px] text-slate-400 mt-1">Matches Java enum: <code class="font-mono">Account.TypeAccount</code></p>
+                </div>
+
+                <div class="pt-2 flex justify-end space-x-2 border-t border-slate-100">
+                    <button type="button" onclick="closeAccountModal()" class="px-4 py-2 border border-slate-300 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-xs font-semibold shadow">Save Account</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Customer Inspection Modal / Drawer -->
+    <div id="customerModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-slate-900 text-white flex justify-between items-center">
+                <div class="flex items-center space-x-2">
+                    <i class="fa-solid fa-users text-sky-400"></i>
+                    <h3 class="font-bold text-sm">Customer Search Filter for Account #<span id="custModalAccountId"></span></h3>
+                </div>
+                <button onclick="closeCustomerModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            
+            <div class="p-6 space-y-4">
+                <p class="text-xs text-slate-500">
+                    Controller Mapping: <code class="text-sky-600 bg-sky-50 px-1.5 py-0.5 rounded font-mono">GET /account/{id}/customer</code> with nested filter params.
+                </p>
+
+                <!-- Filter Inputs -->
+                <div class="grid grid-cols-2 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <div>
+                        <label class="block text-[11px] font-medium text-slate-600 mb-1">Name</label>
+                        <input type="text" id="custParamName" placeholder="Filter by Name" class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-medium text-slate-600 mb-1">Email</label>
+                        <input type="text" id="custParamEmail" placeholder="Filter by Email" class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-medium text-slate-600 mb-1">UserName</label>
+                        <input type="text" id="custParamUserName" placeholder="Filter by UserName" class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-medium text-slate-600 mb-1">Address</label>
+                        <input type="text" id="custParamAddress" placeholder="Filter by Address" class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded text-xs">
+                    </div>
+                    <div class="col-span-2 flex justify-end space-x-2 mt-1">
+                        <button onclick="clearCustomerFilters()" class="text-xs text-slate-500 hover:text-slate-700 px-3 py-1">Clear</button>
+                        <button onclick="executeCustomerFilter()" class="bg-sky-600 hover:bg-sky-700 text-white text-xs px-3 py-1.5 rounded font-medium shadow-sm">
+                            Apply Filter Hierarchy
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Customer Results List -->
+                <div>
+                    <h4 class="text-xs font-bold text-slate-700 mb-2">Matching Customer Entities</h4>
+                    <div id="customerResultsContainer" class="space-y-2 max-h-60 overflow-y-auto">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+            <div class="px-6 py-3 bg-slate-50 border-t border-slate-100 flex justify-end">
+                <button onclick="closeCustomerModal()" class="px-4 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded text-xs font-medium">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col space-y-2"></div>
+
+    <!-- Application JavaScript Logic -->
+    <script>
+        // Global State
+        let mode = 'mock'; // 'mock' or 'live'
+        let accounts = [];
+        let activeTab = 'overview';
+        let currentCustAccountId = null;
+
+        // Default Mock Data matching Java models
+        let mockAccounts = [
+            { id: 1, number: 100892301, type: 'CHECKING' },
+            { id: 2, number: 200456882, type: 'SAVINGS' },
+            { id: 3, number: 300781190, type: 'BUSINESS' },
+            { id: 4, number: 400122904, type: 'INVESTMENT' },
+            { id: 5, number: 100892305, type: 'CHECKING' }
+        ];
+
+        let mockCustomers = {
+            1: [
+                { id: 101, name: "Javier Garcia", userName: "jgarcia", email: "javier@example.com", address: "Calle Mayor 12, Madrid" }
+            ],
+            2: [
+                { id: 102, name: "Maria Silva", userName: "msilva", email: "maria@example.com", address: "Av. Diagonal 45, Barcelona" }
+            ],
+            3: [
+                { id: 103, name: "Tech Corp Inc", userName: "techcorp", email: "contact@techcorp.com", address: "Gran Via 100, Valencia" }
+            ],
+            4: [
+                { id: 104, name: "Carlos Lopez", userName: "clopez", email: "carlos@example.com", address: "Plaza España 3, Sevilla" }
+            ],
+            5: [
+                { id: 105, name: "Ana Martinez", userName: "amartinez", email: "ana@example.com", address: "Calle Real 8, Bilbao" }
+            ]
+        };
+
+        // On Page Load
+        window.onload = function() {
+            setMode('mock');
+            updateTesterInputs();
+        };
+
+        // Switch App Mode (Mock vs Live REST API)
+        function setMode(newMode) {
+            mode = newMode;
+            const btnMock = document.getElementById('btnModeMock');
+            const btnLive = document.getElementById('btnModeLive');
+            const urlBox = document.getElementById('liveUrlContainer');
+
+            if (mode === 'mock') {
+                btnMock.className = "px-3 py-1.5 rounded-md font-medium transition-colors bg-sky-600 text-white";
+                btnLive.className = "px-3 py-1.5 rounded-md font-medium transition-colors text-slate-300 hover:text-white";
+                urlBox.classList.add('hidden');
+                document.getElementById('statModeDisplay').innerText = "Mock Mode";
+                document.getElementById('statModeSub').innerText = "Simulating Spring Backend";
+            } else {
+                btnLive.className = "px-3 py-1.5 rounded-md font-medium transition-colors bg-sky-600 text-white";
+                btnMock.className = "px-3 py-1.5 rounded-md font-medium transition-colors text-slate-300 hover:text-white";
+                urlBox.classList.remove('hidden');
+                document.getElementById('statModeDisplay').innerText = "Live Backend";
+                document.getElementById('statModeSub').innerText = document.getElementById('apiBaseUrl').value;
+            }
+
+            fetchAccounts();
+        }
+
+        function getBaseUrl() {
+            return document.getElementById('apiBaseUrl').value.replace(/\/$/, '');
+        }
+
+        // Fetch Accounts (GET /accounts)
+        async function fetchAccounts() {
+            const spinner = document.getElementById('refreshSpinner');
+            spinner.classList.add('fa-spin');
+
+            try {
+                if (mode === 'mock') {
+                    // Simulate network latency
+                    await new Promise(r => setTimeout(r, 200));
+                    accounts = [...mockAccounts];
+                } else {
+                    const res = await fetch(`${getBaseUrl()}/accounts`);
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    accounts = await res.json();
+                }
+                renderAccountsTable(accounts);
+                updateStats(accounts);
+                showToast("Accounts loaded successfully", "success");
+            } catch (err) {
+                showToast(`Failed to fetch accounts: ${err.message}`, "error");
+                accounts = [];
+                renderAccountsTable([]);
+                updateStats([]);
+            } finally {
+                spinner.classList.remove('fa-spin');
+            }
+        }
+
+        // Render Table Rows
+        function renderAccountsTable(data) {
+            const tbody = document.getElementById('accountsTableBody');
+            const empty = document.getElementById('emptyState');
+            tbody.innerHTML = '';
+
+            if (!data || data.length === 0) {
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            data.forEach(acc => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50/80 transition-colors";
+
+                // Type Badge Styling
+                let typeBadge = "bg-slate-100 text-slate-700";
+                if (acc.type === 'CHECKING') typeBadge = "bg-emerald-50 text-emerald-700 border border-emerald-200";
+                if (acc.type === 'SAVINGS') typeBadge = "bg-indigo-50 text-indigo-700 border border-indigo-200";
+                if (acc.type === 'BUSINESS') typeBadge = "bg-amber-50 text-amber-700 border border-amber-200";
+                if (acc.type === 'INVESTMENT') typeBadge = "bg-purple-50 text-purple-700 border border-purple-200";
+
+                tr.innerHTML = `
+                    <td class="py-3 px-4 font-mono font-medium text-slate-500">#${acc.id}</td>
+                    <td class="py-3 px-4 font-mono font-bold text-slate-800">${acc.number}</td>
+                    <td class="py-3 px-4">
+                        <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold tracking-wide ${typeBadge}">
+                            ${acc.type || 'N/A'}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4">
+                        <button onclick="openCustomerModal(${acc.id})" class="inline-flex items-center space-x-1 text-sky-600 hover:text-sky-800 bg-sky-50 hover:bg-sky-100 px-2.5 py-1 rounded border border-sky-200 font-medium text-[11px] transition">
+                            <i class="fa-solid fa-user-gear"></i>
+                            <span>Inspect Customer</span>
+                        </button>
+                    </td>
+                    <td class="py-3 px-4 text-right space-x-2">
+                        <button onclick="openEditModal(${acc.id})" class="p-1.5 text-slate-400 hover:text-sky-600 transition" title="Edit Account">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </button>
+                        <button onclick="deleteAccount(${acc.id})" class="p-1.5 text-slate-400 hover:text-rose-600 transition" title="Delete Account">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Update Dashboard Summary Stats
+        function updateStats(data) {
+            document.getElementById('statTotalAccounts').innerText = data.length;
+            document.getElementById('statCheckingAccounts').innerText = data.filter(a => a.type === 'CHECKING').length;
+            document.getElementById('statSavingsAccounts').innerText = data.filter(a => a.type === 'SAVINGS').length;
+        }
+
+        // Handle Filter: GET /accounts/type/{typeAccount}
+        async function handleTypeFilter() {
+            const selectedType = document.getElementById('filterType').value;
+            if (!selectedType) {
+                fetchAccounts();
+                return;
+            }
+
+            try {
+                if (mode === 'mock') {
+                    const filtered = mockAccounts.filter(a => a.type === selectedType);
+                    renderAccountsTable(filtered);
+                } else {
+                    const res = await fetch(`${getBaseUrl()}/accounts/type/${selectedType}`);
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const filtered = await res.json();
+                    renderAccountsTable(filtered);
+                }
+            } catch (err) {
+                showToast(`Filter error: ${err.message}`, "error");
+            }
+        }
+
+        // Handle Search: GET /account/number
+        async function handleSearchNumberChange() {
+            const num = document.getElementById('searchNumber').value;
+            if (!num) {
+                fetchAccounts();
+                return;
+            }
+
+            try {
+                if (mode === 'mock') {
+                    const filtered = mockAccounts.filter(a => String(a.number).includes(num));
+                    renderAccountsTable(filtered);
+                } else {
+                    const res = await fetch(`${getBaseUrl()}/account/number?number=${num}`);
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const result = await res.json();
+                    renderAccountsTable(result);
+                }
+            } catch (err) {
+                showToast(`Search error: ${err.message}`, "error");
+            }
+        }
+
+        function resetFilters() {
+            document.getElementById('searchNumber').value = '';
+            document.getElementById('filterType').value = '';
+            fetchAccounts();
+        }
+
+        // Modal Operations (POST /account, PUT /account/{id})
+        function openCreateModal() {
+            document.getElementById('modalTitle').innerText = "Create New Account";
+            document.getElementById('modalAccountId').value = "";
+            document.getElementById('modalAccountNumber').value = "";
+            document.getElementById('modalAccountType').value = "CHECKING";
+            document.getElementById('accountModal').classList.remove('hidden');
+            document.getElementById('accountModal').classList.add('flex');
+        }
+
+        function openEditModal(id) {
+            const acc = accounts.find(a => a.id === id);
+            if (!acc) return;
+
+            document.getElementById('modalTitle').innerText = `Edit Account #${id}`;
+            document.getElementById('modalAccountId').value = acc.id;
+            document.getElementById('modalAccountNumber').value = acc.number;
+            document.getElementById('modalAccountType').value = acc.type || "CHECKING";
+            document.getElementById('accountModal').classList.remove('hidden');
+            document.getElementById('accountModal').classList.add('flex');
+        }
+
+        function closeAccountModal() {
+            document.getElementById('accountModal').classList.add('hidden');
+            document.getElementById('accountModal').classList.remove('flex');
+        }
+
+        async function handleAccountFormSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('modalAccountId').value;
+            const number = parseInt(document.getElementById('modalAccountNumber').value);
+            const type = document.getElementById('modalAccountType').value;
+
+            const payload = { number, type };
+
+            try {
+                if (id) {
+                    // PUT /account/{id}
+                    if (mode === 'mock') {
+                        const idx = mockAccounts.findIndex(a => a.id === parseInt(id));
+                        if (idx !== -1) {
+                            mockAccounts[idx].number = number;
+                            mockAccounts[idx].type = type;
+                        }
+                    } else {
+                        const res = await fetch(`${getBaseUrl()}/account/${id}`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    }
+                    showToast(`Account #${id} updated successfully`, "success");
+                } else {
+                    // POST /account
+                    if (mode === 'mock') {
+                        const newId = mockAccounts.length ? Math.max(...mockAccounts.map(a => a.id)) + 1 : 1;
+                        mockAccounts.push({ id: newId, number, type });
+                    } else {
+                        const res = await fetch(`${getBaseUrl()}/account`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    }
+                    showToast("New account created successfully", "success");
+                }
+
+                closeAccountModal();
+                fetchAccounts();
+            } catch (err) {
+                showToast(`Operation failed: ${err.message}`, "error");
+            }
+        }
+
+        // DELETE /account/{id}
+        async function deleteAccount(id) {
+            if (!confirm(`Are you sure you want to delete account #${id}?`)) return;
+
+            try {
+                if (mode === 'mock') {
+                    mockAccounts = mockAccounts.filter(a => a.id !== id);
+                } else {
+                    const res = await fetch(`${getBaseUrl()}/account/${id}`, { method: 'DELETE' });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                }
+                showToast(`Account #${id} deleted`, "info");
+                fetchAccounts();
+            } catch (err) {
+                showToast(`Failed to delete account: ${err.message}`, "error");
+            }
+        }
+
+        // Customer Details Drawer/Modal Logic: GET /account/{id}/customer
+        function openCustomerModal(accountId) {
+            currentCustAccountId = accountId;
+            document.getElementById('custModalAccountId').innerText = accountId;
+            clearCustomerFilters();
+            document.getElementById('customerModal').classList.remove('hidden');
+            document.getElementById('customerModal').classList.add('flex');
+            executeCustomerFilter();
+        }
+
+        function closeCustomerModal() {
+            document.getElementById('customerModal').classList.add('hidden');
+            document.getElementById('customerModal').classList.remove('flex');
+        }
+
+        function clearCustomerFilters() {
+            document.getElementById('custParamName').value = '';
+            document.getElementById('custParamEmail').value = '';
+            document.getElementById('custParamUserName').value = '';
+            document.getElementById('custParamAddress').value = '';
+        }
+
+        // Executes nested logic from Spring Controller endpoint: getCustomerForAccount
+        async function executeCustomerFilter() {
+            const name = document.getElementById('custParamName').value.trim();
+            const email = document.getElementById('custParamEmail').value.trim();
+            const userName = document.getElementById('custParamUserName').value.trim();
+            const address = document.getElementById('custParamAddress').value.trim();
+
+            const queryParams = new URLSearchParams();
+            if (name) queryParams.append('name', name);
+            if (email) queryParams.append('email', email);
+            if (userName) queryParams.append('userName', userName);
+            if (address) queryParams.append('address', address);
+
+            const container = document.getElementById('customerResultsContainer');
+            container.innerHTML = '<div class="text-xs text-slate-400 italic">Querying customer repository...</div>';
+
+            try {
+                let customerList = [];
+
+                if (mode === 'mock') {
+                    // Replicate backend nested if-else condition logic
+                    let raw = mockCustomers[currentCustAccountId] || [];
+                    customerList = raw.filter(c => {
+                        if (name && !c.name.toLowerCase().includes(name.toLowerCase())) return false;
+                        if (email && !c.email.toLowerCase().includes(email.toLowerCase())) return false;
+                        if (userName && !c.userName.toLowerCase().includes(userName.toLowerCase())) return false;
+                        if (address && !c.address.toLowerCase().includes(address.toLowerCase())) return false;
+                        return true;
+                    });
+                } else {
+                    const url = `${getBaseUrl()}/account/${currentCustAccountId}/customer?${queryParams.toString()}`;
+                    const res = await fetch(url);
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    customerList = await res.json();
+                }
+
+                container.innerHTML = '';
+                if (customerList.length === 0) {
+                    container.innerHTML = '<p class="text-xs text-slate-500 italic p-3 bg-slate-50 rounded border border-slate-200">No matching customers found for specified criteria.</p>';
+                    return;
+                }
+
+                customerList.forEach(cust => {
+                    const card = document.createElement('div');
+                    card.className = "p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs space-y-1";
+                    card.innerHTML = `
+                        <div class="flex justify-between items-center font-bold text-slate-800">
+                            <span><i class="fa-solid fa-user text-sky-600 mr-1.5"></i> ${cust.name || 'N/A'}</span>
+                            <span class="text-[10px] font-mono text-slate-400">ID: ${cust.id || 'N/A'}</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 text-slate-600 text-[11px] pt-1 border-t border-slate-200/60">
+                            <div><span class="text-slate-400">Username:</span> ${cust.userName || '-'}</div>
+                            <div><span class="text-slate-400">Email:</span> ${cust.email || '-'}</div>
+                            <div class="col-span-2"><span class="text-slate-400">Address:</span> ${cust.address || '-'}</div>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+
+            } catch (err) {
+                container.innerHTML = `<p class="text-xs text-rose-500">Error loading customer details: ${err.message}</p>`;
+            }
+        }
+
+        // Tab Switching
+        function switchTab(tab) {
+            activeTab = tab;
+            const overviewEl = document.getElementById('tabOverview');
+            const testerEl = document.getElementById('tabTester');
+            const overviewBtn = document.getElementById('tabOverviewBtn');
+            const testerBtn = document.getElementById('tabTesterBtn');
+
+            if (tab === 'overview') {
+                overviewEl.classList.remove('hidden');
+                testerEl.classList.add('hidden');
+                overviewBtn.className = "py-3 px-1 border-b-2 border-sky-600 font-semibold text-sky-600 text-sm flex items-center space-x-2";
+                testerBtn.className = "py-3 px-1 border-b-2 border-transparent text-slate-500 hover:text-slate-700 font-medium text-sm flex items-center space-x-2";
+            } else {
+                overviewEl.classList.add('hidden');
+                testerEl.classList.remove('hidden');
+                testerBtn.className = "py-3 px-1 border-b-2 border-sky-600 font-semibold text-sky-600 text-sm flex items-center space-x-2";
+                overviewBtn.className = "py-3 px-1 border-b-2 border-transparent text-slate-500 hover:text-slate-700 font-medium text-sm flex items-center space-x-2";
+            }
+        }
+
+        // API Endpoint Tester Console Logic
+        function updateTesterInputs() {
+            const ep = document.getElementById('testerEndpoint').value;
+            const box = document.getElementById('testerInputs');
+            box.innerHTML = '';
+
+            if (ep.includes('{id}')) {
+                box.innerHTML += `
+                    <div>
+                        <label class="block text-[11px] font-medium text-slate-600 mb-1">Path Variable: {id}</label>
+                        <input type="number" id="testParamId" value="1" class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded text-xs">
+                    </div>
+                `;
+            }
+
+            if (ep === 'POST /account' || ep === 'PUT /account/{id}') {
+                box.innerHTML += `
+                    <div>
+                        <label class="block text-[11px] font-medium text-slate-600 mb-1">Request Body JSON (@RequestBody Account)</label>
+                        <textarea id="testParamBody" rows="4" class="w-full p-2 font-mono text-xs bg-white border border-slate-300 rounded">${JSON.stringify({ number: 999888777, type: "SAVINGS" }, null, 2)}</textarea>
+                    </div>
+                `;
+            }
+
+            if (ep === 'GET /account/{id}/customer') {
+                box.innerHTML += `
+                    <div class="space-y-2">
+                        <label class="block text-[11px] font-medium text-slate-600">Query Parameters</label>
+                        <input type="text" id="testParamName" placeholder="name" class="w-full px-2.5 py-1 bg-white border border-slate-300 rounded text-xs">
+                        <input type="text" id="testParamEmail" placeholder="email" class="w-full px-2.5 py-1 bg-white border border-slate-300 rounded text-xs">
+                        <input type="text" id="testParamUserName" placeholder="userName" class="w-full px-2.5 py-1 bg-white border border-slate-300 rounded text-xs">
+                        <input type="text" id="testParamAddress" placeholder="address" class="w-full px-2.5 py-1 bg-white border border-slate-300 rounded text-xs">
+                    </div>
+                `;
+            }
+
+            if (ep === 'GET /accounts/type/{typeAccount}') {
+                box.innerHTML += `
+                    <div>
+                        <label class="block text-[11px] font-medium text-slate-600 mb-1">Path Variable: {typeAccount}</label>
+                        <select id="testParamType" class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded text-xs">
+                            <option value="CHECKING">CHECKING</option>
+                            <option value="SAVINGS">SAVINGS</option>
+                            <option value="BUSINESS">BUSINESS</option>
+                            <option value="INVESTMENT">INVESTMENT</option>
+                        </select>
+                    </div>
+                `;
+            }
+
+            if (ep === 'GET /account/number') {
+                box.innerHTML += `
+                    <div>
+                        <label class="block text-[11px] font-medium text-slate-600 mb-1">RequestParam: number</label>
+                        <input type="number" id="testParamNumber" value="100892301" class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded text-xs">
+                    </div>
+                `;
+            }
+        }
+
+        async function executeTesterCall() {
+            const ep = document.getElementById('testerEndpoint').value;
+            const resBox = document.getElementById('testerResponseJson');
+            const badge = document.getElementById('responseStatusBadge');
+
+            resBox.innerText = "// Executing HTTP Request...";
+            badge.innerText = "PENDING";
+            badge.className = "text-[10px] font-mono px-2 py-0.5 rounded bg-amber-100 text-amber-800";
+
+            let path = ep.split(' ')[1];
+            const method = ep.split(' ')[0];
+
+            // Resolve Path params
+            if (path.includes('{id}')) {
+                const idVal = document.getElementById('testParamId')?.value || '1';
+                path = path.replace('{id}', idVal);
+            }
+            if (path.includes('{typeAccount}')) {
+                const typeVal = document.getElementById('testParamType')?.value || 'CHECKING';
+                path = path.replace('{typeAccount}', typeVal);
+            }
+
+            // Resolve Query params
+            if (ep === 'GET /account/number') {
+                const numVal = document.getElementById('testParamNumber')?.value;
+                if (numVal) path += `?number=${numVal}`;
+            }
+
+            if (ep.includes('/customer')) {
+                const qp = new URLSearchParams();
+                const n = document.getElementById('testParamName')?.value;
+                const e = document.getElementById('testParamEmail')?.value;
+                const u = document.getElementById('testParamUserName')?.value;
+                const a = document.getElementById('testParamAddress')?.value;
+                if (n) qp.append('name', n);
+                if (e) qp.append('email', e);
+                if (u) qp.append('userName', u);
+                if (a) qp.append('address', a);
+                if ([...qp].length) path += `?${qp.toString()}`;
+            }
+
+            try {
+                let responseData;
+                let status = 200;
+
+                if (mode === 'mock') {
+                    await new Promise(r => setTimeout(r, 250)); // simulate delay
+                    
+                    if (method === 'GET' && path.startsWith('/accounts')) {
+                        if (path.includes('/type/')) {
+                            const t = path.split('/type/')[1];
+                            responseData = mockAccounts.filter(a => a.type === t);
+                        } else {
+                            responseData = mockAccounts;
+                        }
+                    } else if (method === 'GET' && path.startsWith('/account/number')) {
+                        const num = new URLSearchParams(path.split('?')[1]).get('number');
+                        responseData = mockAccounts.filter(a => String(a.number) === num);
+                    } else if (method === 'GET' && path.includes('/customer')) {
+                        const id = path.split('/')[2];
+                        responseData = mockCustomers[id] || [];
+                    } else if (method === 'GET' && path.startsWith('/account/')) {
+                        const id = parseInt(path.split('/')[2]);
+                        responseData = mockAccounts.find(a => a.id === id);
+                        if (!responseData) status = 404;
+                    } else if (method === 'POST') {
+                        const body = JSON.parse(document.getElementById('testParamBody').value);
+                        responseData = { id: Math.floor(Math.random() * 1000) + 10, ...body };
+                        status = 201;
+                    } else if (method === 'PUT') {
+                        const id = parseInt(path.split('/')[2]);
+                        const body = JSON.parse(document.getElementById('testParamBody').value);
+                        responseData = { id, ...body };
+                    } else if (method === 'DELETE') {
+                        const id = parseInt(path.split('/')[2]);
+                        responseData = id;
+                    }
+                } else {
+                    const options = { method, headers: { 'Content-Type': 'application/json' } };
+                    if (method === 'POST' || method === 'PUT') {
+                        options.body = document.getElementById('testParamBody').value;
+                    }
+                    const res = await fetch(`${getBaseUrl()}${path}`, options);
+                    status = res.status;
+                    responseData = await res.json();
+                }
+
+                badge.innerText = `HTTP ${status}`;
+                badge.className = status >= 200 && status < 300 
+                    ? "text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-100 text-emerald-800" 
+                    : "text-[10px] font-mono px-2 py-0.5 rounded bg-rose-100 text-rose-800";
+
+                resBox.innerText = JSON.stringify(responseData, null, 2);
+
+            } catch (err) {
+                badge.innerText = "HTTP ERROR";
+                badge.className = "text-[10px] font-mono px-2 py-0.5 rounded bg-rose-100 text-rose-800";
+                resBox.innerText = `// Error executing request:\n${err.message}`;
+            }
+        }
+
+        // Toast Notification System
+        function showToast(message, type = "info") {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+
+            let icon = "fa-circle-info text-sky-500";
+            let border = "border-sky-200";
+            if (type === "success") { icon = "fa-circle-check text-emerald-500"; border = "border-emerald-200"; }
+            if (type === "error") { icon = "fa-triangle-exclamation text-rose-500"; border = "border-rose-200"; }
+
+            toast.className = `glass-panel border ${border} shadow-lg rounded-xl p-3 text-xs flex items-center space-x-2.5 min-w-[260px] transform transition-all duration-300 ease-out translate-y-2 opacity-0`;
+            toast.innerHTML = `
+                <i class="fa-solid ${icon} text-base"></i>
+                <span class="font-medium text-slate-800">${message}</span>
+            `;
+
+            container.appendChild(toast);
+
+            // Animate in
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+
+            // Remove after 3.5s
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+    </script>
+</body>
+</html>
