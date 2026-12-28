@@ -36,7 +36,7 @@ class AccountControllerTest {
 
     @Test
     void shouldPostAccount(){
-        char [] password5 = {'p', 'a', 's', 's', 'w', 'o', 'r', 'd','a', 'b', 'c'};
+        String password5 = "passwordabc";
         Customer customer = new Customer(0005L, "David Horse", " 3 Newington Road", password5, "davidhorse@gmail.com", "David");
         Account account = new Account(1, Account.TypeAccount.SAVINGS, customer);
 

@@ -73,7 +73,8 @@ class CustomerServiceTest {
     @Test
     void testSave(){
         //Given
-        char[] password3 = {'1', '2', '3', 'p', 'a', 's', 's', 'w', 'o', 'r', 'd'};
+        String password3 = "123password";
+
         Customer customer3 = new Customer(0003L,"John Smith", " 1 Boulevard", password3, "johnsmith@gmail.com", "John");
         //When
         customerRepository.save(customer3);

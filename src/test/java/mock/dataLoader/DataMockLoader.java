@@ -21,7 +21,8 @@ public class DataMockLoader {
         return  DataMockLoader.accounts;
     }
     public static Account cargarAccount(){
-        char[] password2 = {'m', 'y', 'p', 'a', 's', 's', 'w', 'o', 'r', 'd'};
+
+        String password2 = "mypassword";
         Customer customer2 = new Customer(0002L, "Willie Sanders", " 25 Rose Crescent", password2, "williesanders@gmail.com", "Willie");
         customers.add(customer2);
         Account accountS2 = new Account(1235, Account.TypeAccount.SAVINGS, customer2);
@@ -30,13 +31,13 @@ public class DataMockLoader {
     }
     public static Customer cargarCustomer(){
 
-        char[] password3 = {'1', '2', '3', 'p', 'a', 's', 's', 'w', 'o', 'r', 'd'};
+        String password3 = "123password";
         Customer customer3 = new Customer(0003L,"John Smith", " 1 Boulevard", password3, "johnsmith@gmail.com", "John");
         customers.add(customer3);
         return customer3;
     }
     public static Customer newCargarCustomer(){
-        char[] password3 = {'1', '2', '3', 'p', 'a', 's', 's', 'w', 'o', 'r', 'd'};
+        String password3 = "123password";
         Customer customer3 = new Customer(0003L,"John Smith", " 1 Boulevard", password3, "johnsmith@gmail.com", "John");
         customers.add(customer3);
         Long id = customer3.getId();
@@ -45,7 +46,7 @@ public class DataMockLoader {
     }
 
     public static Customer otroCargaCustomer(){
-        char[] password5 = {'p', 'a', 's', 's', 'w', 'o', 'r', 'd', 'a', 'b', 'c'};
+        String password5 = "passwordabc";
         Customer customer5 = new Customer(0005L, "David Horse", " 3 Newington Road", password5, "davidhorse@gmail.com", "David");
         return customer5;
 
@@ -54,11 +55,11 @@ public class DataMockLoader {
     public void cargarDatos( ) {
 
 
-         char[] password1 = {'p', 'a', 's', 's', 'w', 'o', 'r', 'd'};
-         char[] password2 = {'m', 'y', 'p', 'a', 's', 's', 'w', 'o', 'r', 'd'};
-         char[] password3 = {'1', '2', '3', 'p', 'a', 's', 's', 'w', 'o', 'r', 'd'};
-         char[] password4 = {'p', 'a', 's', 's', 'w', 'o', 'r', 'd', '1', '2', '3'};
-         char[] password5 = {'p', 'a', 's', 's', 'w', 'o', 'r', 'd', 'a', 'b', 'c'};
+        String password1 = "password";
+        String password2 = "mypassword";
+        String password3 = "123password";
+        String password4 = "password123";
+        String password5 = "passwordabc";
 
          Customer customer1 = new Customer(0001L,  "Michael Knight", " 4 Liberton Park", password1, "michaelknight@gmail.com", "Michael");
          customers.add(customer1);

@@ -77,8 +77,7 @@ class AccountServiceTest {
     @Test
     void testSave(){
         //Given
-        char[] password3 = {'1', '2', '3', 'p', 'a', 's', 's', 'w', 'o', 'r', 'd'};
-        Customer customer3 = new Customer(3L, "John Smith", "1 Boulevard", password3, "johnsmith@gmail.com", "John");
+        String password3 = "123password";        Customer customer3 = new Customer(3L, "John Smith", "1 Boulevard", password3, "johnsmith@gmail.com", "John");
         Account account = new Account(2236, Account.TypeAccount.MARKET, customer3);
         //When
         accountService.save(account); // Probamos el método del servicio

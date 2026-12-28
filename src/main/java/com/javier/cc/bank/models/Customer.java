@@ -3,13 +3,17 @@ package com.javier.cc.bank.models;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.util.ArrayList;
 import java.util.List;
 
 @Getter // Genera getters con Lombok para los campos de la entidad
+@Setter
+@AllArgsConstructor
 @Entity // Marca la clase como entidad JPA mapeada a base de datos
 @NoArgsConstructor // Constructor vacío requerido por JPA/Hibernate
 @Table(name = "customers") // Nombre de la tabla en PostgreSQL (coincide con Flyway V1)

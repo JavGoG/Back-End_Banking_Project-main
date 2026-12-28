@@ -4,78 +4,69 @@ import com.javier.cc.bank.models.Account;
 import com.javier.cc.bank.models.Customer;
 import com.javier.cc.bank.repositories.AccountRepository;
 import com.javier.cc.bank.repositories.CustomerRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.context.annotation.Profile;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 @Component
+@Profile("!test")
 public class DataLoader implements ApplicationRunner {
 
     private final AccountRepository accountRepository;
     private final CustomerRepository customerRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    @Autowired
-    public DataLoader(AccountRepository accountRepository, CustomerRepository customerRepository) {
+    public DataLoader(AccountRepository accountRepository,
+                      CustomerRepository customerRepository,
+                      PasswordEncoder passwordEncoder) {
         this.accountRepository = accountRepository;
         this.customerRepository = customerRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
-    public void run(ApplicationArguments args) throws Exception {
-        // ... tus inserciones de clientes y cuentas ...
+    @Transactional
+    public void run(ApplicationArguments args) {
+        if (customerRepository.count() > 0) {
+            return;
+        }
 
-        char[] password1 = {'p', 'a', 's', 's', 'w', 'o', 'r', 'd'};
-        char[] password2 = {'m', 'y', 'p', 'a', 's', 's', 'w', 'o', 'r', 'd'};
-        char[] password3 = {'1', '2', '3', 'p', 'a', 's', 's', 'w', 'o', 'r', 'd'};
-        char[] password4 = {'p', 'a', 's', 's', 'w', 'o', 'r', 'd', '1', '2', '3'};
-        char[] password5 = {'p', 'a', 's', 's', 'w', 'o', 'r', 'd', 'a', 'b', 'c'};
+        Customer customer1 = newCustomer("Michael Knight", "Michael", "4 Liberton Park", "michaelknight@gmail.com", "password");
+        Customer customer2 = newCustomer("Willie Sanders", "Willie", "25 Rose Crescent", "williesanders@gmail.com", "mypassword");
+        Customer customer3 = newCustomer("John Smith", "John", "1 Boulevard", "johnsmith@gmail.com", "123password");
+        Customer customer4 = newCustomer("Richard Mouse", "Richard", "7 Lasswade", "richarmouse@gmail.com", "password123");
+        Customer customer5 = newCustomer("David Horse", "David", "3 Newington Road", "davidhorse@gmail.com", "passwordabc");
 
-        Customer customer1 = new Customer(1L, "Michael Knight", " 4 Liberton Park", password1, "michaelknight@gmail.com", "Michael");
-        customerRepository.save(customer1);
-        Customer customer2 = new Customer(2L, "Willie Sanders", " 25 Rose Crescent", password2, "williesanders@gmail.com", "Willie");
-        customerRepository.save(customer2);
-        Customer customer3 = new Customer(3L, "John Smith", " 1 Boulevard", password3, "johnsmith@gmail.com", "John");
-        customerRepository.save(customer3);
-        Customer customer4 = new Customer(4L, "Richard Mouse", " 7 Lasswade", password4, "richarmouse@gmail.com", "Richard");
-        customerRepository.save(customer4);
-        Customer customer5 = new Customer(5L, "David Horse", " 3 Newington Road", password5, "davidhorse@gmail.com", "David");
-        customerRepository.save(customer5);
+        customer1 = customerRepository.save(customer1);
+        customer2 = customerRepository.save(customer2);
+        customer3 = customerRepository.save(customer3);
+        customer4 = customerRepository.save(customer4);
+        customer5 = customerRepository.save(customer5);
 
-        Account accountS1 = new Account(1234, Account.TypeAccount.SAVINGS, customer1);
-        accountRepository.save(accountS1);
-        Account accountS2 = new Account(1235, Account.TypeAccount.SAVINGS, customer2);
-        accountRepository.save(accountS2);
-        Account accountS3 = new Account(1236, Account.TypeAccount.SAVINGS, customer3);
-        accountRepository.save(accountS3);
-        Account accountS4 = new Account(1237, Account.TypeAccount.SAVINGS, customer4);
-        accountRepository.save(accountS4);
-        Account accountS5 = new Account(1238, Account.TypeAccount.SAVINGS, customer5);
-        accountRepository.save(accountS5);
+        accountRepository.save(new Account(1234, Account.TypeAccount.SAVINGS, customer1));
+        accountRepository.save(new Account(1235, Account.TypeAccount.SAVINGS, customer2));
+        accountRepository.save(new Account(1236, Account.TypeAccount.SAVINGS, customer3));
+        accountRepository.save(new Account(1237, Account.TypeAccount.SAVINGS, customer4));
+        accountRepository.save(new Account(1238, Account.TypeAccount.SAVINGS, customer5));
 
-        Account accountM1 = new Account(2234, Account.TypeAccount.MARKET, customer1);
-        accountRepository.save(accountM1);
-        Account accountM2 = new Account(2235, Account.TypeAccount.MARKET, customer2);
-        accountRepository.save(accountM2);
-        Account accountM3 = new Account(2236, Account.TypeAccount.MARKET, customer3);
-        accountRepository.save(accountM3);
-        Account accountM4 = new Account(2237, Account.TypeAccount.MARKET, customer4);
-        accountRepository.save(accountM4);
-        Account accountM5 = new Account(2238, Account.TypeAccount.MARKET, customer5);
-        accountRepository.save(accountM5);
+        accountRepository.save(new Account(2234, Account.TypeAccount.MARKET, customer1));
+        accountRepository.save(new Account(2235, Account.TypeAccount.MARKET, customer2));
+        accountRepository.save(new Account(2236, Account.TypeAccount.MARKET, customer3));
+        accountRepository.save(new Account(2237, Account.TypeAccount.MARKET, customer4));
+        accountRepository.save(new Account(2238, Account.TypeAccount.MARKET, customer5));
+    }
 
-        Account accountB1 = new Account(3234, Account.TypeAccount.BROKERAGE, customer1);
-        accountRepository.save(accountB1);
-        Account accountB2 = new Account(3235, Account.TypeAccount.BROKERAGE, customer2);
-        accountRepository.save(accountB2);
-        Account accountB3 = new Account(3236, Account.TypeAccount.BROKERAGE, customer3);
-        accountRepository.save(accountB3);
-        Account accountB4 = new Account(3237, Account.TypeAccount.BROKERAGE, customer4);
-        accountRepository.save(accountB4);
-        Account accountB5 = new Account(3238, Account.TypeAccount.BROKERAGE, customer5);
-        accountRepository.save(accountB5);
-
-        System.out.println("¡Datos cargados correctamente en la base de datos!");
-
+    private Customer newCustomer(String name, String userName, String address, String email, String rawPassword) {
+        Customer c = new Customer();
+        c.setName(name);
+        c.setUserName(userName);
+        c.setAddress(address);
+        c.setEmail(email);
+        c.setPassword(passwordEncoder.encode(rawPassword));
+        c.setRole(Customer.Role.CUSTOMER);
+        return c;
     }
 }
