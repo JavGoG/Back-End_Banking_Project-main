@@ -9,7 +9,7 @@ import java.util.List;
 
 @Repository
 @EnableJpaRepositories
-public interface CustomerRepository extends JpaRepository<Customer, Long> {
+public interface    CustomerRepository extends JpaRepository<Customer, Long> {
 
     List<Customer> findByNameAndEmailAndUserNameAndAddress(String name, String email, String userName, String address);
     List<Customer> findByNameAndEmailAndUserName(String name, String email, String userName);
